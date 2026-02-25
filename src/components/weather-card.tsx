@@ -1,25 +1,49 @@
 "use client";
 
 import Image from "next/image";
-import { Droplets, Thermometer, Wind, ArrowDown, ArrowUp } from "lucide-react";
+import { Droplets, Thermometer, Wind, ArrowDown, ArrowUp, Star } from "lucide-react";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import type { WeatherData } from "@/types/weather";
 import { getWeatherIconUrl } from "@/types/weather";
 
 interface WeatherCardProps {
   data: WeatherData;
+  isFavorite?: boolean;
+  onToggleFavorite?: (data: WeatherData) => void;
 }
 
-export default function WeatherCard({ data }: WeatherCardProps) {
+export default function WeatherCard({
+  data,
+  isFavorite = false,
+  onToggleFavorite,
+}: WeatherCardProps) {
   return (
     <Card className="w-full animate-fade-in-up overflow-hidden">
-      <CardHeader className="pb-2">
+      <CardHeader className="pb-2 flex flex-row items-start justify-between">
         <CardTitle className="text-2xl font-bold">{data.cityName}</CardTitle>
+        {onToggleFavorite && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onToggleFavorite(data)}
+            aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+            className="h-8 w-8 shrink-0 -mt-0.5 -mr-1"
+          >
+            <Star
+              className={`h-5 w-5 transition-colors ${
+                isFavorite
+                  ? "fill-yellow-400 text-yellow-400"
+                  : "text-muted-foreground hover:text-yellow-400"
+              }`}
+            />
+          </Button>
+        )}
       </CardHeader>
 
       <CardContent className="space-y-4">
