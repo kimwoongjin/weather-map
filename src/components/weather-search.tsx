@@ -1,34 +1,38 @@
 "use client";
 
-import { useState, useCallback, type FormEvent } from "react";
+import { useState, useCallback, useEffect, type FormEvent } from "react";
 import { Search, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { WeatherData, WeatherErrorResponse } from "@/types/weather";
 
-interface WeatherSearchProps {
-  onWeatherData: (data: WeatherData) => void;
+// ts: 같은 도시를 연속 클릭해도 재검색되도록 타임스탬프 포함
+interface ExternalSearch {
+  city: string;
+  ts: number;
 }
 
-export default function WeatherSearch({ onWeatherData }: WeatherSearchProps) {
+interface WeatherSearchProps {
+  onWeatherData: (data: WeatherData) => void;
+  externalSearch?: ExternalSearch | null;
+}
+
+export default function WeatherSearch({ onWeatherData, externalSearch }: WeatherSearchProps) {
   const [city, setCity] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSearch = useCallback(
-    async (e: FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-
-      const trimmedCity = city.trim();
+  // 검색 실행 로직 분리 (폼 제출 & 외부 트리거 양쪽에서 호출)
+  const performSearch = useCallback(
+    async (searchCity: string) => {
+      const trimmedCity = searchCity.trim();
       if (!trimmedCity) return;
 
       setIsLoading(true);
       setError(null);
 
       try {
-        const response = await fetch(
-          `/api/weather?city=${encodeURIComponent(trimmedCity)}`
-        );
+        const response = await fetch(`/api/weather?city=${encodeURIComponent(trimmedCity)}`);
 
         if (!response.ok) {
           const errorData: WeatherErrorResponse = await response.json();
@@ -44,7 +48,22 @@ export default function WeatherSearch({ onWeatherData }: WeatherSearchProps) {
         setIsLoading(false);
       }
     },
-    [city, onWeatherData]
+    [onWeatherData],
+  );
+
+  // 즐겨찾기 클릭 시 외부에서 검색 트리거
+  useEffect(() => {
+    if (!externalSearch) return;
+    setCity(externalSearch.city);
+    void performSearch(externalSearch.city);
+  }, [externalSearch, performSearch]);
+
+  const handleSearch = useCallback(
+    async (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      await performSearch(city);
+    },
+    [city, performSearch],
   );
 
   return (
@@ -59,18 +78,12 @@ export default function WeatherSearch({ onWeatherData }: WeatherSearchProps) {
           className="flex-1"
         />
         <Button type="submit" disabled={isLoading || !city.trim()} size="default">
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Search className="h-4 w-4" />
-          )}
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           <span className="sr-only">검색</span>
         </Button>
       </form>
 
-      {error && (
-        <p className="text-sm text-destructive animate-fade-in-up">{error}</p>
-      )}
+      {error && <p className="text-sm text-destructive animate-fade-in-up">{error}</p>}
     </div>
   );
 }

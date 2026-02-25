@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Sun, Moon, Star, X } from "lucide-react";
+import { Sun, Moon, Star } from "lucide-react";
 import WeatherSearch from "@/components/weather-search";
 import WeatherCard from "@/components/weather-card";
+import FavoriteCard from "@/components/favorite-card";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import { useFavorites } from "@/hooks/use-favorites";
@@ -11,12 +12,21 @@ import type { WeatherData } from "@/types/weather";
 
 export default function Home() {
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  const [externalSearch, setExternalSearch] = useState<{
+    city: string;
+    ts: number;
+  } | null>(null);
   const { theme, toggleTheme, mounted: themeMounted } = useTheme();
   const { favorites, isFavorite, toggleFavorite, removeFavorite, mounted: favMounted } =
     useFavorites();
 
   const handleWeatherData = useCallback((data: WeatherData) => {
     setWeatherData(data);
+  }, []);
+
+  const handleFavoriteClick = useCallback((data: WeatherData) => {
+    setExternalSearch({ city: data.cityName, ts: Date.now() });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   return (
@@ -50,7 +60,7 @@ export default function Home() {
         </header>
 
         {/* 검색 */}
-        <WeatherSearch onWeatherData={handleWeatherData} />
+        <WeatherSearch onWeatherData={handleWeatherData} externalSearch={externalSearch} />
 
         {/* 검색 결과 카드 (즐겨찾기 토글 포함) */}
         {weatherData && (
@@ -63,32 +73,21 @@ export default function Home() {
 
         {/* 즐겨찾기 섹션 */}
         {favMounted && favorites.length > 0 && (
-          <section className="space-y-4 pt-2">
+          <section className="space-y-3 pt-2">
             <div className="flex items-center gap-2">
               <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 즐겨찾기 ({favorites.length})
               </h2>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2">
               {favorites.map((fav) => (
-                <div key={fav.cityName} className="relative">
-                  <WeatherCard
-                    data={fav}
-                    isFavorite
-                    onToggleFavorite={toggleFavorite}
-                  />
-                  {/* 즐겨찾기 제거 버튼 (카드 우측 상단 절대 위치) */}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeFavorite(fav.cityName)}
-                    aria-label={`${fav.cityName} 즐겨찾기 삭제`}
-                    className="absolute top-3 right-10 h-7 w-7 text-muted-foreground hover:text-destructive"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
+                <FavoriteCard
+                  key={fav.cityName}
+                  data={fav}
+                  onClick={handleFavoriteClick}
+                  onRemove={removeFavorite}
+                />
               ))}
             </div>
           </section>
